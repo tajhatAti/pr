@@ -1,0 +1,140 @@
+MASTER PROMPT — CodeNest: Menu Click-Blocking Bug, Save & Run Feedback States, Full Dashboard Redesign (Senior-Level)
+
+────────────────────────────────────────
+0. New capability — use it
+────────────────────────────────────────
+You can now view the live website visually. Use this throughout this
+task: after each fix below, actually LOOK at the rendered result
+yourself (not just check that code compiles or that a test passes) —
+compare it against what's described here, and iterate until it
+visually matches. Do not report anything in this prompt as "done"
+without having visually confirmed it on the live site yourself.
+
+────────────────────────────────────────
+1. CRITICAL: Menu opens but buttons inside don't respond to clicks
+────────────────────────────────────────
+Problem: Tapping the hamburger menu correctly opens the slide-out
+panel (Overview, Code, RunSpace, Activity, Profile), but tapping any
+item inside it does nothing — no navigation happens.
+
+This is the same recurring bug class fixed multiple times before on
+this project: an invisible overlay or a stale/conflicting CSS rule
+sitting on top of interactive elements and absorbing clicks before
+they reach the real button underneath (previously traced to issues
+like `.hidden` being overridden by `display: flex !important`, or a
+backdrop element not getting `pointer-events: none` when inactive).
+
+Fix required — do not guess, verify with DevTools as done successfully before:
+1. Open the live site, open the menu, and use DevTools' element
+   inspector to click exactly where a menu item (e.g. "Code") is
+   visually rendered — check which DOM element actually receives that
+   click. This tells you definitively what's blocking it.
+2. Once identified, trace it back to its source component and fix the
+   root cause (missing `pointer-events: none` on an inactive overlay,
+   an event handler not attached correctly, a z-index conflict, etc.)
+3. Test EVERY item in this menu (Overview, Code, RunSpace, Activity,
+   Profile) individually — confirm each one navigates correctly, not
+   just the first one tested.
+4. Also test opening and closing the menu multiple times in a row (5+
+   times) to rule out any state that only breaks after repeated use.
+
+────────────────────────────────────────
+2. CRITICAL: "Save & Run" gives no feedback — state during save/run is invisible
+────────────────────────────────────────
+Problem: Clicking "Save & Run" shows no animation, no loading state,
+and noticeable lag — the user has no idea whether the click
+registered, whether it's saving, whether it's running, or whether it
+crashed/succeeded, until something eventually happens (or doesn't).
+
+Fix required — implement a full, explicit state machine for this button:
+- IDLE state: button shows "Save & Run", normal appearance, enabled.
+- On click → SAVING state: button becomes disabled, label changes to
+  "Saving..." with a small inline spinner (not a full-page blocker —
+  the rest of the UI should stay visible/usable where safe).
+- After save succeeds → RUNNING/STARTING state: label changes to
+  "Starting..." with the spinner continuing, OR transitions to
+  showing the job's live status badge (per the existing running/
+  stopped/crashed status pattern already used elsewhere in the app)
+  once the process has actually started.
+- On success → return to IDLE, but now the header status badge
+  reflects "Running" (green, per existing pattern).
+- On failure at any step (save fails, or the process crashes
+  immediately on start) → show a clear inline error (using the
+  existing Alert/toast pattern from earlier design-system work — one
+  visible message, auto-dismissing or dismissible, not a silent
+  failure) and return the button to IDLE so the user can retry.
+- All state transitions must use smooth, fast transitions (opacity/
+  transform based, ~150-200ms, GPU-accelerated) — no instant jarring
+  jumps between states, consistent with animation standards already
+  established elsewhere in the app (tab-switch fade, status-dot
+  cross-fade, etc.)
+- Address the "noticeable lag" specifically: profile what's actually
+  slow using browser DevTools' Performance/Network tab during a
+  Save & Run click — is it a slow network request, a slow database
+  write, a slow job-start sequence? Report the actual bottleneck
+  found, don't just add a spinner to mask unexplained slowness
+  without understanding it.
+
+────────────────────────────────────────
+3. Full Dashboard redesign — senior-developer-level visual pass
+────────────────────────────────────────
+Act as a senior product designer/frontend engineer doing a complete
+visual audit and redesign of the main Dashboard screen (the one
+showing "Hello, tg_XXXXX", the Code Studio / RunSpace cards, and the
+4 stat tiles: Total apps / Deployed 24/7 / Saved snippets / Published
+pages).
+
+Problems to address (diagnose specifics yourself by looking at the
+live page, this is not an exhaustive list):
+- Overall visual flatness/lack of hierarchy — everything currently
+  reads at roughly the same visual weight (same gray tone, same
+  border style), making it hard to scan quickly for what matters
+  most.
+- The two large intro cards ("Code Studio", "RunSpace") and the 4
+  stat tiles below them may not have a clear enough visual
+  relationship/grouping — evaluate whether the current grid/spacing
+  communicates "these are primary actions" vs "these are at-a-glance
+  stats" distinctly enough.
+- Confirm bottom-nav overlap and text-contrast issues flagged in
+  earlier work are actually still resolved on THIS specific screen —
+  re ‑verify, don't assume a prior fix elsewhere covered this page too.
+
+Redesign approach:
+- Re-apply the established design system rigorously: single accent
+  color used only where it adds real meaning (e.g. an unread/active
+  indicator), neutral dark grays for structure, shadcn/ui components
+  throughout (Card, Badge, Button already adopted elsewhere — ensure
+  this page actually uses them, not leftover custom-styled divs from
+  before that migration).
+- Establish clear visual hierarchy: greeting text should be
+  secondary/muted relative to the two primary action cards (Code
+  Studio, RunSpace), which should read as the most prominent,
+  "start here" elements on the page. Stats should read as
+  supporting/reference information — smaller, quieter, grouped
+  distinctly (e.g. in their own bordered section or with a small
+  section label like "Your usage").
+- Consider whether icons in the stat tiles add value or are purely
+  decorative filler — if decorative, either give them real meaning
+  (e.g. color-coded by category) or simplify/remove for a cleaner
+  look, consistent with the "minimal, not decorative" principle
+  already established for this app.
+- Ensure consistent spacing rhythm (4px/8px scale) between every
+  section on this page — greeting, cards, stats, "Quick actions" —
+  audit and correct any inconsistent gaps.
+- "Quick actions" section at the bottom: confirm its buttons/icons
+  follow the same button styling conventions as the rest of the app
+  (not a separate visual treatment).
+
+────────────────────────────────────────
+4. Build order
+────────────────────────────────────────
+Step 1: Fix the menu click-blocking bug (section 1) — this is a
+  complete navigation blocker, fix first.
+Step 2: Fix Save & Run feedback states (section 2) — core workflow
+  usability.
+Step 3: Dashboard redesign (section 3) — visual polish, once the
+  functional issues above are resolved.
+
+After each step, visually inspect the live result yourself (per
+section 0) and report specifically what you changed and what you
+confirmed by looking at it — not just "done."
